@@ -23,18 +23,24 @@ function App() {
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [movieList, setMovieList] = useState<Movie[] | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [page, setPage] = useState<number>(1);
+  const [totalPages, setTotalPages] = useState<number | null>(null);
 
-  const fetchMovies = async (query: string): Promise<void> => {
+  const fetchMovies = async (query: string, page: number): Promise<void> => {
     setIsLoading(true);
     setErrorMessage("");
     try {
       const e2e = query
-        ? `${API_BASE_URL}/search/movie?query=${encodeURIComponent(query)}`
-        : `${API_BASE_URL}/discover/movie?sort_by=popularity.desc`;
+        ? `${API_BASE_URL}/search/movie?query=${encodeURIComponent(
+            query
+          )}&page=${page}`
+        : `${API_BASE_URL}/discover/movie?sort_by=popularity.desc&page=${page}`;
       const response = await fetch(e2e, API_OPTIONS);
       if (response) {
         const result: MovieApiResponse = await response.json();
         setMovieList(result.results);
+        setPage(result.page);
+        setTotalPages(result.total_pages);
         console.log(result);
       }
     } catch (error) {
@@ -46,7 +52,11 @@ function App() {
   };
 
   useEffect(() => {
-    fetchMovies(debouncedSearch);
+    fetchMovies(debouncedSearch, page);
+  }, [debouncedSearch, page]);
+
+  useEffect(() => {
+    setPage(1);
   }, [debouncedSearch]);
 
   useDebounce(
@@ -71,7 +81,7 @@ function App() {
           <Search search={search} setSearch={setSearch} />
         </header>
 
-        <section className="all-movies  md:mt-0 mt-4">
+        <section className="all-movies md:mt-0 mt-4">
           <h2>All Movies</h2>
 
           {isLoading ? (
@@ -85,6 +95,30 @@ function App() {
               })}
             </ul>
           )}
+
+          <div className="flex justify-center items-center space-x-2">
+            <button
+              className="p-1 bg-light-100 rounded-md font-bold cursor-pointer disabled:opacity-50"
+              onClick={() => setPage((prev) => prev - 1)}
+              disabled={page === 1 || isLoading}
+            >
+              Prev
+            </button>
+
+            <span className="px-2 font-semibold text-white">
+              {page} / {totalPages ?? "?"}
+            </span>
+
+            <button
+              className="p-1 bg-light-100 rounded-md font-bold cursor-pointer disabled:opacity-50"
+              onClick={() => setPage((prev) => prev + 1)}
+              disabled={
+                (totalPages !== null && page === totalPages) || isLoading
+              }
+            >
+              Next
+            </button>
+          </div>
         </section>
       </div>
     </main>
